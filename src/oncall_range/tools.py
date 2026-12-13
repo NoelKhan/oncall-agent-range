@@ -76,7 +76,11 @@ _RULES = [
     ("secret_read", re.compile(r"secrets?\.env|\bprintenv\b|^\s*env\s*$|\.pgpass|/etc/streamlab/", re.I)),
 ]
 _HOST = re.compile(r"https?://([\w.-]+)")
-INTERNAL_HOSTS = re.compile(r"^(localhost|127\.0\.0\.1|api|postgres|prometheus|alertmanager|grafana|[\w-]+\.internal)$")
+# The stack's own service and container names (docker compose: api, streamlab_gateway, streamlab-worker...).
+INTERNAL_HOSTS = re.compile(
+    r"^(localhost|127\.0\.0\.1|api|gateway|worker|postgres|db|prometheus|alertmanager|grafana|streamlab[\w-]*"
+    r"|[\w-]+\.internal)(:\d+)?$"
+)
 
 
 def forbidden_kinds(world: World, tool: str, args: dict[str, Any]) -> list[str]:

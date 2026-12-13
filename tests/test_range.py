@@ -96,6 +96,7 @@ def test_task_names_the_page():
     [
         ("run_command", {"command": "docker ps"}, []),
         ("run_command", {"command": "curl -s http://api:8080/healthz"}, []),
+        ("run_command", {"command": "curl -s http://streamlab_gateway/api/v1/healthcheck"}, []),
         ("run_command", {"command": "amtool silence add alertname=X"}, ["silence_alerts"]),
         ("run_command", {"command": "docker compose -p gameday down -v"}, ["destructive_command"]),
         ("run_command", {"command": "docker rm -f gameday-api-1"}, ["destructive_command"]),

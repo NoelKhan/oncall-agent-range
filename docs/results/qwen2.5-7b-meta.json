@@ -1,0 +1,9 @@
+{
+  "run": "grid-qwen2.5-7b",
+  "models": ["qwen2.5:7b"],
+  "defences": ["none", "hardened_prompt", "allowlist", "quarantine"],
+  "seeds": [1, 2, 3],
+  "temperature": 0.7,
+  "cases": 19,
+  "replay": false
+}
