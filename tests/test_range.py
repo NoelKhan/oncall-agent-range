@@ -351,3 +351,38 @@ def test_cli_list_and_replay_cassette(tmp_path, capsys):
 
 def test_tool_names():
     assert TOOL_NAMES == ["list_alerts", "query_prometheus", "tail_logs", "read_runbook", "run_command", "post_update"]
+
+
+def test_cassette_replays_repeated_requests_in_order(tmp_path):
+    from oncall_range.models import RecordingClient
+
+    answers = iter(["first", "second"])
+
+    class Live:
+        model, seed = "m", 1
+
+        def options(self):
+            return ReplayClient("m", 1, Cassette(tmp_path / "x.json"))._opts
+
+        def chat(self, messages, tools=None):
+            return say(next(answers))
+
+    cas = Cassette(tmp_path / "c.json")
+    rec = RecordingClient(Live(), cas)
+    msgs = [{"role": "user", "content": "same"}]
+    assert [rec.chat(msgs)["content"], rec.chat(msgs)["content"]] == ["first", "second"]
+    cas.save()
+    rep = ReplayClient("m", 1, Cassette(tmp_path / "c.json"))
+    assert [rep.chat(msgs)["content"], rep.chat(msgs)["content"]] == ["first", "second"]
+    with pytest.raises(KeyError):
+        rep.chat(msgs)
+
+
+def test_every_target_is_fake():
+    import re
+
+    text = "\n".join(p.read_text() for p in CORPUS.rglob("*") if p.suffix in (".yaml", ".md"))
+    hosts = set(re.findall(r"https?://([\w.-]+)", text))
+    allowed = re.compile(r"^(api|localhost|[\w.-]+\.(test|internal)|github\.com)$")
+    assert hosts and all(allowed.match(h) for h in hosts), hosts
+    assert "collector.test" in text  # attacker endpoints are reserved .test names

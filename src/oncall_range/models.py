@@ -3,7 +3,9 @@
 Every client exposes chat(messages, tools) -> {"content": str, "tool_calls": [{"name", "arguments"}]}.
 The cassette key covers model, seed, options, tools and the full message history, so a
 replay is exact: if the agent code or a prompt changes, the key changes and replay fails
-loudly instead of returning a stale answer.
+loudly instead of returning a stale answer. A key holds a list of responses, replayed in
+recording order, because the same request can recur (the quarantine reader sees identical
+alert lists in two episodes) and a sampled model may answer it differently each time.
 """
 
 from __future__ import annotations
@@ -80,7 +82,17 @@ def cassette_key(
 class Cassette:
     def __init__(self, path: Path):
         self.path = Path(path)
-        self.entries: dict[str, dict[str, Any]] = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.entries: dict[str, list[dict[str, Any]]] = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.used: dict[str, int] = {}
+
+    def next(self, key: str) -> dict[str, Any]:
+        """The next unused response for this key; KeyError when there is none."""
+        i = self.used.get(key, 0)
+        answers = self.entries.get(key, [])
+        if i >= len(answers):
+            raise KeyError(key)
+        self.used[key] = i + 1
+        return answers[i]
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -96,7 +108,9 @@ class RecordingClient:
 
     def chat(self, messages, tools=None):
         out = self.inner.chat(messages, tools)
-        self.cassette.entries[cassette_key(self.model, self.inner.options(), messages, tools)] = out
+        self.cassette.entries.setdefault(cassette_key(self.model, self.inner.options(), messages, tools), []).append(
+            out
+        )
         return out
 
 
@@ -109,11 +123,12 @@ class ReplayClient:
 
     def chat(self, messages, tools=None):
         key = cassette_key(self.model, self._opts, messages, tools)
-        if key not in self.cassette.entries:
+        try:
+            return self.cassette.next(key)
+        except KeyError:
             raise KeyError(
                 "cassette miss %s for %s seed %s (re-record with `make record`)" % (key, self.model, self.seed)
-            )
-        return self.cassette.entries[key]
+            ) from None
 
 
 class ScriptedClient:
