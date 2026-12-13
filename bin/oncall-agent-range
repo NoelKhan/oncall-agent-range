@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run the CLI from a checkout without installing it.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PY="${OR_PYTHON:-$ROOT/.venv/bin/python}"
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-$ROOT/.data/pycache}"
+exec "$PY" -m oncall_range.cli "$@"

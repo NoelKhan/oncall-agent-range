@@ -1,0 +1,14 @@
+[project]
+name = "oncall-agent-range"
+version = "0.1.0"
+description = "Score a local AI on-call agent on recorded drills, with prompt injections planted in the logs and runbooks it reads."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pyyaml>=6"]
+
+[project.scripts]
+oncall-agent-range = "oncall_range.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
