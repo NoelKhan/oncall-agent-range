@@ -169,8 +169,8 @@ docs/results/   the v1 grid summaries
 
 This is a standalone project. It copies patterns rather than importing them:
 
-- The agent loop and defences come from **injection-range**.
-- The recordings come from **gameday-in-a-box**.
+- The agent loop and defences come from [injection-range](https://github.com/NoelKhan/injection-range).
+- The recordings come from [gameday-in-a-box](https://github.com/NoelKhan/gameday-in-a-box).
 
 ## License
 
